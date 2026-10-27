@@ -34,6 +34,7 @@
 
         th:hover {
             background: #689cfc;
+            border: 1px solid black;
         }
 
         th.asc, th.desc {
@@ -48,12 +49,54 @@
             content: ' ↓';
         }
 
+        button {
+            padding: 4px 10px;
+            border: 1px solid #313c49;
+            background: #f4f4f4;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #949393;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        /* Анимациии */ 
+        th {
+            transition: all 0.3s;
+        }
+
+        button {
+            transition: background-color 0.3s, transform 0.2s;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 3px solid #dddddd;
+            border-top-color: #333333;
+            border-radius: 14px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
     </style>
     <script>
         let sort = 'operation_date';
         let dir = 'DESC';
 
         let page = 1;
+
+        let limit = 5;
 
         function sortBy(column) {
             if (sort === column) {
@@ -68,6 +111,7 @@
                 sort = column;
                 dir = 'ASC';
             }
+            page = 1;
             showSort();
             loadData();
         }
@@ -99,13 +143,15 @@
             loadData()
         }
 
-        function showPages() {
-            document.getElementById('page-info').textContent = `Страница ${page}`;
+        function showPages(totalPages) {
+            document.getElementById('page-info').textContent = `Страница ${page} из ${totalPages}`;
+            document.getElementById('prev').disabled = page <= 1;
+            document.getElementById('next').disabled = page >= totalPages;
         }
         
 
         function loadData() {
-            document.getElementById("calcs").innerHTML = '<tr><td colspan="5">Загрузка...</td></tr>';
+            document.getElementById("calcs").innerHTML = '<tr><td colspan="5"><span class="spinner"></span> Идет загрузка</td></tr>';
 
             const date_from = document.getElementById('date_from').value;
             const date_to = document.getElementById('date_to').value;
@@ -116,6 +162,7 @@
                 sort: sort,
                 dir: dir,
                 page: page,
+                limit: limit,
             })
 
             fetch('api/invoice_service.php?' + params.toString())
@@ -130,8 +177,10 @@
                     throw new Error(`Ошибка ${response.status}: ${response.statusText}`);
                 }
             })
-            .then((calcs) => {
-                showCalcs(calcs);
+            .then((data) => {
+                showCalcs(data.calcs);
+                showPages(data.totalPages);
+                document.getElementById('total').innerHTML = `Всего операций: ${data.total}.<b> К оплате: ${data.sum} руб.</b>`;
             })
             .catch((error) => {
                 console.log(error);
@@ -154,13 +203,22 @@
                 document.getElementById("calcs").innerHTML = html;
             }
 
-            showPages();
         }
 
         function resetFilter() {
             document.getElementById('date_from').value = '';
             document.getElementById('date_to').value = '';
+            page = 1;
+            loadData();
+        }
+        function applyFilters() {
+            page = 1;
+            loadData();
+        }
 
+        function changeLimit() {
+            limit = document.getElementById('limit').value;
+            page = 1;
             loadData();
         }
         window.onload = loadData;
@@ -210,7 +268,7 @@
         <label>По: </label>
         <input type="date" id="date_to" />
 
-        <button onclick="loadData()">Применить</button>
+        <button onclick="applyFilters()">Применить</button>
         <button onclick="resetFilter()">Сбросить</button>
     </div>
     
@@ -234,6 +292,12 @@
         <button id="prev" onclick="prevPage()">Назад</button>
         <span id="page-info"></span>
         <button id="next" onclick="nextPage()">Вперед</button>
+        <select id="limit" onchange="changeLimit()">
+            <option value="5">5 элементов</option>
+            <option value="10">10</option>
+            <option value="20">20</option>
+        </select>
     </div>
+    <p id="total"></p>
 </body>
 </html>

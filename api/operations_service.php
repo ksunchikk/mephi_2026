@@ -1,5 +1,6 @@
 <?php
     session_start();
+    require '../config.php';
     // Проверка может ли пользователь выполнить действие
     if(!isset($_SESSION['name'])) {
         // echo("<h2>Вы не вошли в аккаунт! <br /> Через 3 секунды вы будете перенаправлены на страницу логина</h2> <br />");
@@ -30,10 +31,10 @@
     }
 
     // Подключиться к БД
-    $host = 'localhost';
-    $username = 'root';
-    $password_db = '';
-    $db = 'calc';
+    $host = $db_host;
+    $username = $db_username;
+    $password_db = $db_password;
+    $db = $db_name;
 
     $mysqli = new mysqli($host, $username, $password_db, $db);
 
